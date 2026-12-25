@@ -1,6 +1,8 @@
 // Name: Ahmad Masood Mirza    Roll No: bscs26020
 #include <cstdlib>
 #include <cmath>
+#include <fstream>
+#include <iostream>
 #include "tools.h"
 
 void set_pixel(Picture& img, int x, int y, Rgb c) {
@@ -162,4 +164,138 @@ void red(Picture& img) {
             img.pic[y][x][2] = 0;
         }
     }
+}
+
+
+static void put32(unsigned char* h, int pos, int v) {
+    h[pos] = v & 255;
+    h[pos + 1] = (v >> 8) & 255;
+    h[pos + 2] = (v >> 16) & 255;
+    h[pos + 3] = (v >> 24) & 255;
+}
+
+static int get32(const unsigned char* h, int pos) {
+    return h[pos] | (h[pos + 1] << 8) | (h[pos + 2] << 16) | (h[pos + 3] << 24);
+}
+
+bool load_bmp(Picture& img, const char* filename) {
+    std::ifstream file(filename, std::ios::binary);
+    if (!file) {
+        std::cout << "Could not open " << filename << "\n";
+        return false;
+    }
+    unsigned char header[54];
+    file.read((char*)header, 54);
+    if (!file || header[0] != 'B' || header[1] != 'M') {
+        std::cout << filename << " is not a BMP file\n";
+        return false;
+    }
+    int offset = get32(header, 10);
+    int w = get32(header, 18);
+    int h = get32(header, 22);
+    int bits = header[28] | (header[29] << 8);
+    bool top_down = false;
+    if (h < 0) {
+        h = -h;
+        top_down = true;
+    }
+    if (bits != 24 || w < 1 || h < 1 || w > 1000 || h > 1000) {
+        std::cout << "Need a 24-bit BMP up to 1000x1000\n";
+        return false;
+    }
+    file.seekg(offset);
+    int row_padding = (4 - (w * 3) % 4) % 4;
+    unsigned char row[3000];
+    for (int i = 0; i < h; i++) {
+        file.read((char*)row, 3 * w);
+        file.ignore(row_padding);
+        int y = top_down ? i : h - 1 - i;
+        for (int x = 0; x < w; x++) {
+            img.pic[y][x][0] = row[3 * x + 2];
+            img.pic[y][x][1] = row[3 * x + 1];
+            img.pic[y][x][2] = row[3 * x];
+        }
+    }
+    img.W = w;
+    img.H = h;
+    return true;
+}
+
+bool save_bmp(const Picture& img, const char* filename) {
+    std::ofstream file(filename, std::ios::binary);
+    if (!file) {
+        std::cout << "Could not write " << filename << "\n";
+        return false;
+    }
+    int row_padding = (4 - (img.W * 3) % 4) % 4;
+    int image_size = (img.W * 3 + row_padding) * img.H;
+    unsigned char header[54] = { 0 };
+    header[0] = 'B';
+    header[1] = 'M';
+    put32(header, 2, 54 + image_size);
+    put32(header, 10, 54);
+    put32(header, 14, 40);
+    put32(header, 18, img.W);
+    put32(header, 22, img.H);
+    header[26] = 1;
+    header[28] = 24;
+    put32(header, 34, image_size);
+    file.write((char*)header, 54);
+    char padding[3] = { 0, 0, 0 };
+    unsigned char row[3000];
+    for (int y = img.H - 1; y >= 0; y--) {
+        for (int x = 0; x < img.W; x++) {
+            row[3 * x] = img.pic[y][x][2];
+            row[3 * x + 1] = img.pic[y][x][1];
+            row[3 * x + 2] = img.pic[y][x][0];
+        }
+        file.write((char*)row, 3 * img.W);
+        file.write(padding, row_padding);
+    }
+    return true;
+}
+
+void mirror(Picture& img, bool horizontal) {
+    if (horizontal) {
+        for (int y = 0; y < img.H; y++) {
+            for (int x = 0; x < img.W / 2; x++) {
+                for (int k = 0; k < 3; k++) {
+                    unsigned char t = img.pic[y][x][k];
+                    img.pic[y][x][k] = img.pic[y][img.W - 1 - x][k];
+                    img.pic[y][img.W - 1 - x][k] = t;
+                }
+            }
+        }
+    } else {
+        for (int y = 0; y < img.H / 2; y++) {
+            for (int x = 0; x < img.W; x++) {
+                for (int k = 0; k < 3; k++) {
+                    unsigned char t = img.pic[y][x][k];
+                    img.pic[y][x][k] = img.pic[img.H - 1 - y][x][k];
+                    img.pic[img.H - 1 - y][x][k] = t;
+                }
+            }
+        }
+    }
+}
+
+void crop(Picture& img, int x1, int y1, int x2, int y2) {
+    if (x1 > x2) { int t = x1; x1 = x2; x2 = t; }
+    if (y1 > y2) { int t = y1; y1 = y2; y2 = t; }
+    if (x1 < 0) x1 = 0;
+    if (y1 < 0) y1 = 0;
+    if (x2 >= img.W) x2 = img.W - 1;
+    if (y2 >= img.H) y2 = img.H - 1;
+    if (x1 > x2 || y1 > y2) return;
+    int w = x2 - x1 + 1;
+    int h = y2 - y1 + 1;
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            for (int k = 0; k < 3; k++) {
+                img.pic[y][x][k] = img.pic[y1 + y][x1 + x][k];
+            }
+        }
+    }
+    img.W = w;
+    img.H = h;
 }

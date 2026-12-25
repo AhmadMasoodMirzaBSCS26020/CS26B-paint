@@ -41,6 +41,9 @@ void print_controls() {
     cout << "F: toggle filled | Up/Down arrows: thickness\n";
     cout << "Filters: G grey | X red only | H brighter | D darker\n";
     cout << "Edges:   B border | M frame\n";
+    cout << "Flip:    V left-right | Y up-down\n";
+    cout << "K: crop tool (drag a box, release to crop)\n";
+    cout << "O: open input.bmp | S: save output.bmp\n";
     cout << "U: undo | Q: quit\n";
 }
 
@@ -56,6 +59,8 @@ void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, in
         triangle(img, (sx + mx) / 2, sy, sx, my, mx, my, c, filled, thick);
     } else if (tool == 'A') {
         arc(img, sx, sy, r, 0, 180, c, thick);
+    } else if (tool == 'K') {
+        rectangle(img, sx, sy, mx, my, palette[2], false, 1);
     }
 }
 
@@ -73,8 +78,8 @@ int main() {
     print_controls();
 
     while (display(img, 60)) {
-        char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A' };
-        for (int i = 0; i < 6; i++) {
+        char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A', 'K' };
+        for (int i = 0; i < 7; i++) {
             if (is_key_pressed(tools[i])) {
                 tool = tools[i];
                 cout << "Tool: " << tool << "\n";
@@ -109,6 +114,15 @@ int main() {
         if (is_key_pressed('D')) { undo_img = img; tint(img, -30, -30, -30); }
         if (is_key_pressed('B')) { undo_img = img; border(img, thick * 3, color); }
         if (is_key_pressed('M')) { undo_img = img; frame(img, 20, thick, color); }
+        if (is_key_pressed('V')) { undo_img = img; mirror(img, true); }
+        if (is_key_pressed('Y')) { undo_img = img; mirror(img, false); }
+        if (is_key_pressed('S')) {
+            if (save_bmp(img, "output.bmp")) cout << "Saved output.bmp\n";
+        }
+        if (is_key_pressed('O')) {
+            undo_img = img;
+            if (load_bmp(img, "input.bmp")) cout << "Loaded input.bmp\n";
+        }
 
         Position m = get_mouse_pos();
         if (is_mouse_left_pressed()) {
@@ -128,6 +142,10 @@ int main() {
             }
             if (!is_mouse_left_down()) {
                 drawing = false;
+                if (tool == 'K') {
+                    img = base_img;
+                    crop(img, sx, sy, m.x, m.y);
+                }
             }
         }
 
