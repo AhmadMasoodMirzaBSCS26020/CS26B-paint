@@ -1,0 +1,27 @@
+// Name: Ahmad Masood Mirza    Roll No: bscs26020
+#ifndef TOOLS_H
+#define TOOLS_H
+
+#include "picture.h"
+
+struct Rgb {
+    unsigned char r;
+    unsigned char g;
+    unsigned char b;
+};
+
+void set_pixel(Picture& img, int x, int y, Rgb c);
+
+void line(Picture& img, int x1, int y1, int x2, int y2, Rgb c, int thick);
+void rectangle(Picture& img, int x1, int y1, int x2, int y2, Rgb c, bool filled, int thick);
+void circle(Picture& img, int cx, int cy, int r, Rgb c, bool filled, int thick);
+void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, Rgb c, bool filled, int thick);
+void arc(Picture& img, int cx, int cy, int r, int start_deg, int end_deg, Rgb c, int thick);
+void border(Picture& img, int thick, Rgb c);
+void frame(Picture& img, int margin, int thick, Rgb c);
+
+void tint(Picture& img, int dr, int dg, int db);
+void grey(Picture& img);
+void red(Picture& img);
+
+#endif
