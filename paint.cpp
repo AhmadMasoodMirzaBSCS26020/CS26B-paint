@@ -1,78 +1,139 @@
+// Name: Ahmad Masood Mirza    Roll No: bscs26020
+#include <iostream>
+#include <cmath>
 #include "picture.h"
 #include "helper.h"
-#include <iostream>
+#include "tools.h"
 using namespace std;
 
-Picture img; // You can load any bmp image into this Picture struct and display() will show it in a window.
+Picture img;
+Picture undo_img;
+Picture base_img;
 
-int main() {
-    img.W = 400;
-    img.H = 300;
+Rgb palette[8] = {
+    {0, 0, 0},
+    {255, 255, 255},
+    {255, 0, 0},
+    {0, 200, 0},
+    {0, 0, 255},
+    {255, 255, 0},
+    {255, 128, 0},
+    {160, 32, 240}
+};
 
-    int y = 0;
-    while (y < img.H) {
-        int x = 0;
-        while (x < img.W) {
-            img.pic[y][x][0] = 30;
-            img.pic[y][x][1] = 120;
-            img.pic[y][x][2] = 220;
-            x++;
-        }
-        y++;
-    }
-
-    cout << "Hold left mouse: paint | Click: print position | Q: quit\n";
-
-    while (display(img, 60)) {
-        // is_key_pressed: true only ONCE per key press
-        if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
-        }
-
-        // is_mouse_left_pressed: true only in the one frame the button goes down
-        if (is_mouse_left_pressed()) {
-            Position pos = get_mouse_pos();
-            cout << "Clicked at " << pos.x << ", " << pos.y
-                << " after " << get_time() << " seconds\n";
-        }
-
-        // is_mouse_left_down: true in EVERY frame while the button is held
-        if (is_mouse_left_down()) {
-            Position pos = get_mouse_pos();
-
-            // 5x5 patch (25 pixels around cursor), clamped to image bounds
-            int dy = -2;
-            while (dy <= 2) {
-                int dx = -2;
-                while (dx <= 2) {
-                    int px = pos.x + dx;
-                    int py = pos.y + dy;
-                    if (px >= 0 && px < img.W && py >= 0 && py < img.H) {
-                        img.pic[py][px][0] = 255;
-                        img.pic[py][px][1] = 255;
-                        img.pic[py][px][2] = 0;
-                    }
-                    dx++;
-                }
-                dy++;
-            }
+void blank_canvas(Picture& p, int w, int h) {
+    p.W = w;
+    p.H = h;
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            p.pic[y][x][0] = 255;
+            p.pic[y][x][1] = 255;
+            p.pic[y][x][2] = 255;
         }
     }
-
-    return 0;
 }
 
+void print_controls() {
+    cout << "===== PAINT CONTROLS =====\n";
+    cout << "Mouse: hold left button and drag to draw\n";
+    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | A arc\n";
+    cout << "Colours: 1 black 2 white 3 red 4 green 5 blue 6 yellow 7 orange 8 purple\n";
+    cout << "F: toggle filled | Up/Down arrows: thickness\n";
+    cout << "Filters: G grey | X red only | H brighter | D darker\n";
+    cout << "Edges:   B border | M frame\n";
+    cout << "U: undo | Q: quit\n";
+}
 
-/*
-Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
-g++ paint.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
-./paint_app.exe
+void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, int thick) {
+    int r = (int)lround(sqrt((double)((mx - sx) * (mx - sx) + (my - sy) * (my - sy))));
+    if (tool == 'L') {
+        line(img, sx, sy, mx, my, c, thick);
+    } else if (tool == 'R') {
+        rectangle(img, sx, sy, mx, my, c, filled, thick);
+    } else if (tool == 'C') {
+        circle(img, sx, sy, r, c, filled, thick);
+    } else if (tool == 'T') {
+        triangle(img, (sx + mx) / 2, sy, sx, my, mx, my, c, filled, thick);
+    } else if (tool == 'A') {
+        arc(img, sx, sy, r, 0, 180, c, thick);
+    }
+}
 
-Build and run on macOS:
-g++ -std=c++17 paint.cpp helper.cpp -o paint_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
-./paint_app
+int main() {
+    blank_canvas(img, 800, 600);
 
-Build and run on Linux:
-g++ -std=c++17 -O2 paint.cpp helper.cpp -o paint_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
-./paint_app
-*/
+    char tool = 'P';
+    Rgb color = palette[0];
+    bool filled = false;
+    int thick = 3;
+    bool drawing = false;
+    int sx = 0, sy = 0;
+    int lx = 0, ly = 0;
+
+    print_controls();
+
+    while (display(img, 60)) {
+        char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A' };
+        for (int i = 0; i < 6; i++) {
+            if (is_key_pressed(tools[i])) {
+                tool = tools[i];
+                cout << "Tool: " << tool << "\n";
+            }
+        }
+
+        for (int i = 0; i < 8; i++) {
+            if (is_key_pressed('1' + i)) {
+                color = palette[i];
+            }
+        }
+
+        if (is_key_pressed('F')) {
+            filled = !filled;
+            cout << "Filled: " << (filled ? "on" : "off") << "\n";
+        }
+        if (is_key_pressed(265) && thick < 50) {
+            thick++;
+            cout << "Thickness: " << thick << "\n";
+        }
+        if (is_key_pressed(264) && thick > 1) {
+            thick--;
+            cout << "Thickness: " << thick << "\n";
+        }
+
+        if (is_key_pressed('U')) {
+            img = undo_img;
+        }
+        if (is_key_pressed('G')) { undo_img = img; grey(img); }
+        if (is_key_pressed('X')) { undo_img = img; red(img); }
+        if (is_key_pressed('H')) { undo_img = img; tint(img, 30, 30, 30); }
+        if (is_key_pressed('D')) { undo_img = img; tint(img, -30, -30, -30); }
+        if (is_key_pressed('B')) { undo_img = img; border(img, thick * 3, color); }
+        if (is_key_pressed('M')) { undo_img = img; frame(img, 20, thick, color); }
+
+        Position m = get_mouse_pos();
+        if (is_mouse_left_pressed()) {
+            undo_img = img;
+            base_img = img;
+            drawing = true;
+            sx = m.x; sy = m.y;
+            lx = m.x; ly = m.y;
+        }
+        if (drawing) {
+            if (tool == 'P') {
+                line(img, lx, ly, m.x, m.y, color, thick);
+                lx = m.x; ly = m.y;
+            } else {
+                img = base_img;
+                draw_tool(tool, sx, sy, m.x, m.y, color, filled, thick);
+            }
+            if (!is_mouse_left_down()) {
+                drawing = false;
+            }
+        }
+
+        if (is_key_pressed('Q')) {
+            close_display();
+        }
+    }
+    return 0;
+}
