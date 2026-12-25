@@ -1,9 +1,13 @@
 // Name: Ahmad Masood Mirza    Roll No: bscs26020
-#include <cstdlib>
-#include <cmath>
 #include <fstream>
 #include <iostream>
 #include "tools.h"
+using namespace std;
+
+int absolute(int v) {
+    if (v < 0) return -v;
+    return v;
+}
 
 void set_pixel(Picture& img, int x, int y, Rgb c) {
     if (x < 0 || x >= img.W || y < 0 || y >= img.H) return;
@@ -12,7 +16,7 @@ void set_pixel(Picture& img, int x, int y, Rgb c) {
     img.pic[y][x][2] = c.b;
 }
 
-static void stamp(Picture& img, int x, int y, Rgb c, int t) {
+void stamp(Picture& img, int x, int y, Rgb c, int t) {
     int start = -(t / 2);
     for (int dy = start; dy < start + t; dy++) {
         for (int dx = start; dx < start + t; dx++) {
@@ -22,17 +26,23 @@ static void stamp(Picture& img, int x, int y, Rgb c, int t) {
 }
 
 void line(Picture& img, int x1, int y1, int x2, int y2, Rgb c, int thick) {
-    int dx = abs(x2 - x1);
-    int dy = abs(y2 - y1);
-    int sx = (x1 < x2) ? 1 : -1;
-    int sy = (y1 < y2) ? 1 : -1;
+    int dx = absolute(x2 - x1);
+    int dy = absolute(y2 - y1);
+    int sx = 1;
+    if (x1 > x2) sx = -1;
+    int sy = 1;
+    if (y1 > y2) sy = -1;
     int err = dx - dy;
-    while (true) {
+    bool done = false;
+    while (!done) {
         stamp(img, x1, y1, c, thick);
-        if (x1 == x2 && y1 == y2) break;
-        int e2 = 2 * err;
-        if (e2 > -dy) { err -= dy; x1 += sx; }
-        if (e2 < dx)  { err += dx; y1 += sy; }
+        if (x1 == x2 && y1 == y2) {
+            done = true;
+        } else {
+            int e2 = 2 * err;
+            if (e2 > -dy) { err -= dy; x1 += sx; }
+            if (e2 < dx)  { err += dx; y1 += sy; }
+        }
     }
 }
 
@@ -59,15 +69,16 @@ void circle(Picture& img, int cx, int cy, int r, Rgb c, bool filled, int thick) 
     for (int y = cy - r; y <= cy + r; y++) {
         for (int x = cx - r; x <= cx + r; x++) {
             int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
-            if (d2 > r * r) continue;
-            if (filled || d2 >= inner * inner) {
-                set_pixel(img, x, y, c);
+            if (d2 <= r * r) {
+                if (filled || d2 >= inner * inner) {
+                    set_pixel(img, x, y, c);
+                }
             }
         }
     }
 }
 
-static int side(int px, int py, int ax, int ay, int bx, int by) {
+int side(int px, int py, int ax, int ay, int bx, int by) {
     return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
 }
 
@@ -101,20 +112,25 @@ void triangle(Picture& img, int x1, int y1, int x2, int y2, int x3, int y3, Rgb 
     }
 }
 
-void arc(Picture& img, int cx, int cy, int r, int start_deg, int end_deg, Rgb c, int thick) {
-    const double PI = 3.14159265358979;
-    if (r < 1) {
-        stamp(img, cx, cy, c, thick);
-        return;
-    }
-    double step = 0.5 / r;
-    double a = start_deg * PI / 180.0;
-    double stop = end_deg * PI / 180.0;
-    while (a <= stop) {
-        int x = cx + (int)lround(r * cos(a));
-        int y = cy - (int)lround(r * sin(a));
-        stamp(img, x, y, c, thick);
-        a += step;
+void arc(Picture& img, int cx, int cy, int r, int part, Rgb c, int thick) {
+    int inner = r - thick;
+    if (inner < 0) inner = 0;
+    for (int y = cy - r; y <= cy + r; y++) {
+        for (int x = cx - r; x <= cx + r; x++) {
+            int dx = x - cx;
+            int dy = y - cy;
+            int d2 = dx * dx + dy * dy;
+            if (d2 <= r * r && d2 >= inner * inner) {
+                bool keep = false;
+                if (part == 0 && dy <= 0) keep = true;
+                if (part == 1 && dy >= 0) keep = true;
+                if (part == 2 && dx <= 0) keep = true;
+                if (part == 3 && dx >= 0) keep = true;
+                if (keep) {
+                    set_pixel(img, x, y, c);
+                }
+            }
+        }
     }
 }
 
@@ -167,27 +183,27 @@ void red(Picture& img) {
 }
 
 
-static void put32(unsigned char* h, int pos, int v) {
+void put32(unsigned char h[], int pos, int v) {
     h[pos] = v & 255;
     h[pos + 1] = (v >> 8) & 255;
     h[pos + 2] = (v >> 16) & 255;
     h[pos + 3] = (v >> 24) & 255;
 }
 
-static int get32(const unsigned char* h, int pos) {
+int get32(const unsigned char h[], int pos) {
     return h[pos] | (h[pos + 1] << 8) | (h[pos + 2] << 16) | (h[pos + 3] << 24);
 }
 
-bool load_bmp(Picture& img, const char* filename) {
-    std::ifstream file(filename, std::ios::binary);
+bool load_bmp(Picture& img, const char filename[]) {
+    ifstream file(filename, ios::binary);
     if (!file) {
-        std::cout << "Could not open " << filename << "\n";
+        cout << "Could not open " << filename << "\n";
         return false;
     }
     unsigned char header[54];
     file.read((char*)header, 54);
     if (!file || header[0] != 'B' || header[1] != 'M') {
-        std::cout << filename << " is not a BMP file\n";
+        cout << filename << " is not a BMP file\n";
         return false;
     }
     int offset = get32(header, 10);
@@ -200,7 +216,7 @@ bool load_bmp(Picture& img, const char* filename) {
         top_down = true;
     }
     if (bits != 24 || w < 1 || h < 1 || w > 1000 || h > 1000) {
-        std::cout << "Need a 24-bit BMP up to 1000x1000\n";
+        cout << "Need a 24-bit BMP up to 1000x1000\n";
         return false;
     }
     file.seekg(offset);
@@ -209,7 +225,8 @@ bool load_bmp(Picture& img, const char* filename) {
     for (int i = 0; i < h; i++) {
         file.read((char*)row, 3 * w);
         file.ignore(row_padding);
-        int y = top_down ? i : h - 1 - i;
+        int y = h - 1 - i;
+        if (top_down) y = i;
         for (int x = 0; x < w; x++) {
             img.pic[y][x][0] = row[3 * x + 2];
             img.pic[y][x][1] = row[3 * x + 1];
@@ -221,10 +238,10 @@ bool load_bmp(Picture& img, const char* filename) {
     return true;
 }
 
-bool save_bmp(const Picture& img, const char* filename) {
-    std::ofstream file(filename, std::ios::binary);
+bool save_bmp(const Picture& img, const char filename[]) {
+    ofstream file(filename, ios::binary);
     if (!file) {
-        std::cout << "Could not write " << filename << "\n";
+        cout << "Could not write " << filename << "\n";
         return false;
     }
     int row_padding = (4 - (img.W * 3) % 4) % 4;

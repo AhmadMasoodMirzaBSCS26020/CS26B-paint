@@ -1,6 +1,5 @@
 // Name: Ahmad Masood Mirza    Roll No: bscs26020
 #include <iostream>
-#include <cmath>
 #include "picture.h"
 #include "helper.h"
 #include "tools.h"
@@ -36,7 +35,7 @@ void blank_canvas(Picture& p, int w, int h) {
 void print_controls() {
     cout << "===== PAINT CONTROLS =====\n";
     cout << "Mouse: hold left button and drag to draw\n";
-    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | A arc\n";
+    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | A arc (opens the way you drag)\n";
     cout << "Colours: 1 black 2 white 3 red 4 green 5 blue 6 yellow 7 orange 8 purple\n";
     cout << "F: toggle filled | Up/Down arrows: thickness\n";
     cout << "Filters: G grey | X red only | H brighter | D darker\n";
@@ -48,7 +47,11 @@ void print_controls() {
 }
 
 void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, int thick) {
-    int r = (int)lround(sqrt((double)((mx - sx) * (mx - sx) + (my - sy) * (my - sy))));
+    int d2 = (mx - sx) * (mx - sx) + (my - sy) * (my - sy);
+    int r = 0;
+    while ((r + 1) * (r + 1) <= d2) {
+        r++;
+    }
     if (tool == 'L') {
         line(img, sx, sy, mx, my, c, thick);
     } else if (tool == 'R') {
@@ -58,7 +61,16 @@ void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, in
     } else if (tool == 'T') {
         triangle(img, (sx + mx) / 2, sy, sx, my, mx, my, c, filled, thick);
     } else if (tool == 'A') {
-        arc(img, sx, sy, r, 0, 180, c, thick);
+        int dx = mx - sx;
+        int dy = my - sy;
+        int part = 3;
+        if (absolute(dy) >= absolute(dx)) {
+            part = 1;
+            if (dy < 0) part = 0;
+        } else {
+            if (dx < 0) part = 2;
+        }
+        arc(img, sx, sy, r, part, c, thick);
     } else if (tool == 'K') {
         rectangle(img, sx, sy, mx, my, palette[2], false, 1);
     }
@@ -94,7 +106,11 @@ int main() {
 
         if (is_key_pressed('F')) {
             filled = !filled;
-            cout << "Filled: " << (filled ? "on" : "off") << "\n";
+            if (filled) {
+                cout << "Filled: on\n";
+            } else {
+                cout << "Filled: off\n";
+            }
         }
         if (is_key_pressed(265) && thick < 50) {
             thick++;
