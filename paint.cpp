@@ -15,6 +15,10 @@ int typed = 0;
 int new_w = 0;
 int sides = 5;
 char tool = 'P';
+char words[60];
+int word_len = 0;
+int text_x = 0;
+int text_y = 0;
 
 Rgb palette[8] = {
     {0, 0, 0},
@@ -42,7 +46,7 @@ void blank_canvas(Picture& p, int w, int h) {
 void print_controls() {
     cout << "===== PAINT CONTROLS =====\n";
     cout << "Mouse: hold left button and drag to draw\n";
-    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | N shape | A arc (opens the way you drag)\n";
+    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | N shape | E text | A arc (opens the way you drag)\n";
     cout << "Colours: 1 black 2 white 3 red 4 green 5 blue 6 yellow 7 orange 8 purple\n";
     cout << "F: toggle filled | Up/Down arrows: thickness\n";
     cout << "Filters: G grey | X red only | H brighter | D darker\n";
@@ -129,8 +133,48 @@ int main() {
             continue;
         }
 
-        char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A', 'K' };
-        for (int i = 0; i < 7; i++) {
+        if (mode == 2) {
+            int k = 0;
+            while (k < 26) {
+                if (is_key_pressed('A' + k) && word_len < 58) {
+                    words[word_len] = 'A' + k;
+                    word_len++;
+                    words[word_len] = '\0';
+                }
+                k++;
+            }
+            k = 0;
+            while (k < 10) {
+                if (is_key_pressed('0' + k) && word_len < 58) {
+                    words[word_len] = '0' + k;
+                    word_len++;
+                    words[word_len] = '\0';
+                }
+                k++;
+            }
+            if (is_key_pressed(32) && word_len < 58) {
+                words[word_len] = ' ';
+                word_len++;
+                words[word_len] = '\0';
+            }
+            if (is_key_pressed(259) && word_len > 0) {
+                word_len--;
+                words[word_len] = '\0';
+            }
+            img = base_img;
+            text(img, text_x, text_y, words, color, thick);
+            if (is_key_pressed(257)) {
+                mode = 0;
+            }
+            if (is_key_pressed(256)) {
+                img = base_img;
+                mode = 0;
+            }
+            continue;
+        }
+
+        char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A', 'K', 'E' };
+        for (int i = 0; i < 8; i++) {
             if (is_key_pressed(tools[i])) {
                 tool = tools[i];
                 cout << "Tool: " << tool << "\n";
@@ -199,7 +243,16 @@ int main() {
         }
 
         Position m = get_mouse_pos();
-        if (is_mouse_left_pressed()) {
+        if (is_mouse_left_pressed() && tool == 'E') {
+            undo_img = img;
+            base_img = img;
+            text_x = m.x;
+            text_y = m.y;
+            word_len = 0;
+            words[0] = '\0';
+            mode = 2;
+            cout << "Type your text (letters, digits, space, Backspace), then press Enter\n";
+        } else if (is_mouse_left_pressed()) {
             undo_img = img;
             base_img = img;
             drawing = true;
