@@ -27,6 +27,7 @@ void arc(Picture& img, int cx, int cy, int r, int part, Rgb c, int thick);
 void border(Picture& img, int thick, Rgb c);
 void frame(Picture& img, int margin, int thick, Rgb c);
 
+void shape(Picture& img, int cx, int cy, int r, int sides, Rgb c, bool filled, int thick);
 bool read_number(int& number);
 
 void tint(Picture& img, int dr, int dg, int db);

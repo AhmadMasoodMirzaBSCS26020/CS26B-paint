@@ -14,6 +14,7 @@ char asking = 'Z';
 int typed = 0;
 int new_w = 0;
 int sides = 5;
+char tool = 'P';
 
 Rgb palette[8] = {
     {0, 0, 0},
@@ -41,14 +42,14 @@ void blank_canvas(Picture& p, int w, int h) {
 void print_controls() {
     cout << "===== PAINT CONTROLS =====\n";
     cout << "Mouse: hold left button and drag to draw\n";
-    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | A arc (opens the way you drag)\n";
+    cout << "Tools:   P pen | L line | R rectangle | C circle | T triangle | N shape | A arc (opens the way you drag)\n";
     cout << "Colours: 1 black 2 white 3 red 4 green 5 blue 6 yellow 7 orange 8 purple\n";
     cout << "F: toggle filled | Up/Down arrows: thickness\n";
     cout << "Filters: G grey | X red only | H brighter | D darker\n";
     cout << "Edges:   B border | M frame\n";
     cout << "Flip:    V left-right | Y up-down\n";
     cout << "K: crop tool (drag a box, release to crop)\n";
-    cout << "N: number of shape sides (type a number, then Enter) | Esc: cancel typing\n";
+    cout << "N: choose how many sides the shape has (type a number, then Enter) | Esc: cancel typing\n";
     cout << "O: open input.bmp | S: save output.bmp\n";
     cout << "U: undo | Q: quit\n";
 }
@@ -78,6 +79,8 @@ void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, in
             if (dx < 0) part = 2;
         }
         arc(img, sx, sy, r, part, c, thick);
+    } else if (tool == 'N') {
+        shape(img, sx, sy, r, sides, c, filled, thick);
     } else if (tool == 'K') {
         rectangle(img, sx, sy, mx, my, palette[2], false, 1);
     }
@@ -86,7 +89,6 @@ void draw_tool(char tool, int sx, int sy, int mx, int my, Rgb c, bool filled, in
 int main() {
     blank_canvas(img, 800, 600);
 
-    char tool = 'P';
     Rgb color = palette[0];
     bool filled = false;
     int thick = 3;
@@ -102,6 +104,7 @@ int main() {
                 if (asking == 'N') {
                     if (typed < 3) typed = 3;
                     sides = typed;
+                    tool = 'N';
                     cout << "Shape sides: " << sides << "\n";
                     mode = 0;
                 }

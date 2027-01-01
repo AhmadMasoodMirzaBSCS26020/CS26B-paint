@@ -1,6 +1,7 @@
 // Name: Ahmad Masood Mirza    Roll No: bscs26020
 #include <fstream>
 #include <iostream>
+#include <cmath>
 #include "helper.h"
 #include "tools.h"
 using namespace std;
@@ -332,4 +333,26 @@ bool read_number(int& number) {
         cout << "Number: " << number << "\n";
     }
     return is_key_pressed(257);
+}
+
+void shape(Picture& img, int cx, int cy, int r, int sides, Rgb c, bool filled, int thick) {
+    double pi = 3.14159265;
+    int prev_x = 0;
+    int prev_y = 0;
+    int i = 0;
+    while (i <= sides) {
+        double angle = -pi / 2 + 2 * pi * i / sides;
+        int x = (int)(cx + r * cos(angle) + 0.5);
+        int y = (int)(cy + r * sin(angle) + 0.5);
+        if (i > 0) {
+            if (filled) {
+                triangle(img, cx, cy, prev_x, prev_y, x, y, c, true, thick);
+            } else {
+                line(img, prev_x, prev_y, x, y, c, thick);
+            }
+        }
+        prev_x = x;
+        prev_y = y;
+        i++;
+    }
 }
