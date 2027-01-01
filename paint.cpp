@@ -49,6 +49,7 @@ void print_controls() {
     cout << "Edges:   B border | M frame\n";
     cout << "Flip:    V left-right | Y up-down\n";
     cout << "K: crop tool (drag a box, release to crop)\n";
+    cout << "Z: scale (type a percent, then Enter) | W: stretch (type width, Enter, then height, Enter)\n";
     cout << "N: choose how many sides the shape has (type a number, then Enter) | Esc: cancel typing\n";
     cout << "O: open input.bmp | S: save output.bmp\n";
     cout << "U: undo | Q: quit\n";
@@ -101,7 +102,20 @@ int main() {
     while (display(img, 60)) {
         if (mode == 1) {
             if (read_number(typed)) {
-                if (asking == 'N') {
+                if (asking == 'Z') {
+                    undo_img = img;
+                    scale(img, typed);
+                    mode = 0;
+                } else if (asking == 'W') {
+                    new_w = typed;
+                    typed = 0;
+                    asking = 'H';
+                    cout << "Type the new height, then press Enter\n";
+                } else if (asking == 'H') {
+                    undo_img = img;
+                    stretch(img, new_w, typed);
+                    mode = 0;
+                } else if (asking == 'N') {
                     if (typed < 3) typed = 3;
                     sides = typed;
                     tool = 'N';
@@ -146,6 +160,18 @@ int main() {
             cout << "Thickness: " << thick << "\n";
         }
 
+        if (is_key_pressed('Z')) {
+            mode = 1;
+            asking = 'Z';
+            typed = 0;
+            cout << "Type the scale percent (100 = same size), then press Enter\n";
+        }
+        if (is_key_pressed('W')) {
+            mode = 1;
+            asking = 'W';
+            typed = 0;
+            cout << "Type the new width, then press Enter\n";
+        }
         if (is_key_pressed('N')) {
             mode = 1;
             asking = 'N';

@@ -6,6 +6,8 @@
 #include "tools.h"
 using namespace std;
 
+Picture old_img;
+
 int absolute(int v) {
     if (v < 0) return -v;
     return v;
@@ -355,4 +357,34 @@ void shape(Picture& img, int cx, int cy, int r, int sides, Rgb c, bool filled, i
         prev_y = y;
         i++;
     }
+}
+
+void stretch(Picture& img, int new_w, int new_h) {
+    if (new_w < 1) new_w = 1;
+    if (new_h < 1) new_h = 1;
+    if (new_w > 1000) new_w = 1000;
+    if (new_h > 1000) new_h = 1000;
+    old_img = img;
+    int y = 0;
+    while (y < new_h) {
+        int x = 0;
+        while (x < new_w) {
+            int from_x = x * old_img.W / new_w;
+            int from_y = y * old_img.H / new_h;
+            int k = 0;
+            while (k < 3) {
+                img.pic[y][x][k] = old_img.pic[from_y][from_x][k];
+                k++;
+            }
+            x++;
+        }
+        y++;
+    }
+    img.W = new_w;
+    img.H = new_h;
+}
+
+void scale(Picture& img, int percent) {
+    if (percent < 1) percent = 1;
+    stretch(img, img.W * percent / 100, img.H * percent / 100);
 }
