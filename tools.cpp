@@ -1,6 +1,7 @@
 // Name: Ahmad Masood Mirza    Roll No: bscs26020
 #include <fstream>
 #include <iostream>
+#include "helper.h"
 #include "tools.h"
 using namespace std;
 
@@ -315,4 +316,20 @@ void crop(Picture& img, int x1, int y1, int x2, int y2) {
     }
     img.W = w;
     img.H = h;
+}
+
+bool read_number(int& number) {
+    int digit = 0;
+    while (digit <= 9) {
+        if (is_key_pressed('0' + digit) && number < 10000) {
+            number = number * 10 + digit;
+            cout << "Number: " << number << "\n";
+        }
+        digit++;
+    }
+    if (is_key_pressed(259)) {
+        number = number / 10;
+        cout << "Number: " << number << "\n";
+    }
+    return is_key_pressed(257);
 }

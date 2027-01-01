@@ -9,6 +9,12 @@ Picture img;
 Picture undo_img;
 Picture base_img;
 
+int mode = 0;
+char asking = 'Z';
+int typed = 0;
+int new_w = 0;
+int sides = 5;
+
 Rgb palette[8] = {
     {0, 0, 0},
     {255, 255, 255},
@@ -42,6 +48,7 @@ void print_controls() {
     cout << "Edges:   B border | M frame\n";
     cout << "Flip:    V left-right | Y up-down\n";
     cout << "K: crop tool (drag a box, release to crop)\n";
+    cout << "N: number of shape sides (type a number, then Enter) | Esc: cancel typing\n";
     cout << "O: open input.bmp | S: save output.bmp\n";
     cout << "U: undo | Q: quit\n";
 }
@@ -90,6 +97,21 @@ int main() {
     print_controls();
 
     while (display(img, 60)) {
+        if (mode == 1) {
+            if (read_number(typed)) {
+                if (asking == 'N') {
+                    if (typed < 3) typed = 3;
+                    sides = typed;
+                    cout << "Shape sides: " << sides << "\n";
+                    mode = 0;
+                }
+            }
+            if (is_key_pressed(256)) {
+                mode = 0;
+            }
+            continue;
+        }
+
         char tools[] = { 'P', 'L', 'R', 'C', 'T', 'A', 'K' };
         for (int i = 0; i < 7; i++) {
             if (is_key_pressed(tools[i])) {
@@ -119,6 +141,13 @@ int main() {
         if (is_key_pressed(264) && thick > 1) {
             thick--;
             cout << "Thickness: " << thick << "\n";
+        }
+
+        if (is_key_pressed('N')) {
+            mode = 1;
+            asking = 'N';
+            typed = 0;
+            cout << "Type the number of sides (3 or more), then press Enter\n";
         }
 
         if (is_key_pressed('U')) {
