@@ -1,8 +1,8 @@
 # CS26B Paint Project
 
-**Name:**
+**Name:** Ahmad Masood Mirza
 
-**Roll Number:**
+**Roll Number:** bscs26020
 
 **Deadline:** 16 December 2026
 
@@ -48,19 +48,19 @@ Read `manual/manual.pdf` for the full project description.
 
 **Windows**: open `C:\raylib\w64devkit\w64devkit.exe`, `cd` into your project folder, then:
 ```
-g++ paint.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
+g++ paint.cpp tools.cpp helper.cpp -o paint_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
 ./paint_app.exe
 ```
 
 **macOS**: open Terminal, `cd` into your project folder, then:
 ```
-g++ -std=c++17 paint.cpp helper.cpp -o paint_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
+g++ -std=c++17 paint.cpp tools.cpp helper.cpp -o paint_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
 ./paint_app
 ```
 
 **Linux**: open a terminal, `cd` into your project folder, then:
 ```
-g++ -std=c++17 paint.cpp helper.cpp -o paint_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+g++ -std=c++17 paint.cpp tools.cpp helper.cpp -o paint_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 ./paint_app
 ```
 
@@ -119,20 +119,37 @@ will lose these marks.
 
 ---
 
-## My Project (fill this in)
+## My Project
 
 **How to use my program (controls):**
 
-- 
+- Hold the left mouse button and drag to draw. The canvas starts white (800x600).
+- Tools: P pen, L line, R rectangle, C circle, T triangle, N shape, E text, A arc, K crop.
+- Colours: keys 1 to 8 (black, white, red, green, blue, yellow, orange, purple).
+- F turns fill on or off. Up and Down arrows change the thickness.
+- Filters: G grey, X red only, H brighter, D darker.
+- B adds a border, M adds a frame, V flips left-right, Y flips up-down.
+- Z scales the picture: type a percent, then Enter (100 = same size).
+- W stretches the picture: type the new width, Enter, then the new height, Enter.
+- N shape: type the number of sides, then Enter, then drag from the centre outwards.
+- E text: click where the text starts, type letters, digits and spaces, then Enter.
+- O opens input.bmp, S saves output.bmp, U undoes the last action, Q quits.
+- Esc cancels while typing a number or text.
 
 **Features that work:**
 
-- 
+- All 17 required functions: stretch, scale, crop, border, frame, mirror, text, shape, rectangle, circle, triangle, arc, line, read_number, tint, grey, red.
+- Loading and saving 24-bit BMP files.
+- Live preview while dragging a shape, and one level of undo.
 
 **Extra features (bonus):**
 
-- 
+- Filled or outlined shapes with adjustable thickness.
+- Regular polygon with any number of sides.
+- Text is drawn with my own small 3x5 pixel font.
 
 **Known problems / things that do not work:**
 
-- 
+- Undo only goes back one step.
+- Text supports letters A to Z, digits and spaces only.
+- Images bigger than 1000x1000 cannot be opened.
